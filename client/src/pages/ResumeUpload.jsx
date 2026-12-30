@@ -1,317 +1,75 @@
-import React, { useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { FileUp, FileText, X, AlertCircle, Loader2, ShieldCheck, ArrowRight, Target } from 'lucide-react';
 import api from '../api/axios';
-import {
-  FileUp,
-  CloudUpload,
-  Info,
-  FileText,
-  X,
-  AlertCircle,
-  Sparkles,
-  CheckCircle2,
-  Check,
-  ShieldCheck,
-  Loader2,
-} from 'lucide-react';
 
-export default function ResumeUpload({ user, onUploadComplete }) {
+export default function ResumeUpload() {
   const navigate = useNavigate();
-  const fileInputRef = useRef(null);
-
-  // Component State
+  const [params] = useSearchParams();
+  const input = useRef(null);
   const [file, setFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState(null);
-  const [isDragOver, setIsDragOver] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [isUploading, setIsUploading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-
-  const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB Limit
-  const ALLOWED_TYPES = ['application/pdf'];
-
-  // Validate and assign file
-  const handleSelectedFile = (selectedFile) => {
-    setErrorMsg('');
-
-    if (!selectedFile) return;
-
-    // 1. File Size Validation
-    if (selectedFile.size > MAX_FILE_SIZE) {
-      setErrorMsg('File size exceeds the 5 MB limit. Please select a smaller file.');
-      return;
-    }
-
-    // 2. File Format Validation
-    if (!ALLOWED_TYPES.includes(selectedFile.type) && !selectedFile.name.match(/\.pdf$/i)) {
-      setErrorMsg('Unsupported format. Please upload a PDF.');
-      return;
-    }
-
-    setFile(selectedFile);
-
-    // Create thumbnail if image
-    if (selectedFile.type.startsWith('image/')) {
-      setPreviewUrl(URL.createObjectURL(selectedFile));
-    } else {
-      setPreviewUrl(null);
-    }
+  const [jobs, setJobs] = useState([]);
+  const [jobId, setJobId] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [drag, setDrag] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    api.get('/jobs').then(({data}) => {
+      if (!alive) return;
+      const roles = Array.isArray(data) ? data : [];
+      setJobs(roles);
+      const chosen = roles.find(j => String(j.job_id) === params.get('job'));
+      setJobId(String(chosen?.job_id || roles[0]?.job_id || ''));
+    }).catch(() => { if (alive) setError('Unable to load target roles. Please reload and try again.'); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [params]);
+  const job = jobs.find(j => String(j.job_id) === jobId);
+  const selectFile = selected => {
+    if (!selected || busy) return;
+    setError('');
+    if (!/\.pdf$/i.test(selected.name) || (selected.type && selected.type !== 'application/pdf')) { setError('Please select a PDF file.'); return; }
+    if (selected.size === 0 || selected.size > 5 * 1024 * 1024) { setError('Select a non-empty PDF no larger than 5 MB.'); return; }
+    setFile(selected);
   };
-
-  // Drag & Drop Handlers
-  const handleDragOver = (e) => {
+  async function submit(e) {
     e.preventDefault();
-    setIsDragOver(true);
-  };
-
-  const handleDragLeave = () => {
-    setIsDragOver(false);
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      handleSelectedFile(e.dataTransfer.files[0]);
-    }
-  };
-
-  const handleRemoveFile = () => {
-    setFile(null);
-    setPreviewUrl(null);
-    setUploadProgress(0);
-    setErrorMsg('');
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  };
-
-  // Format bytes helper
-  const formatFileSize = (bytes) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-  };
-
-  // Submit and Upload to Backend
-  const handleUploadSubmit = async () => {
-    if (!file) return;
-
-    setIsUploading(true);
-    setUploadProgress(15);
-    setErrorMsg('');
-
-    const formData = new FormData();
-    formData.append('resume', file);
-    formData.append('targetJobId', '1');
-
+    if (!file || !jobId || busy) return;
+    setBusy(true); setError('');
     try {
-      const response = await api.post('/upload', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-        onUploadProgress: (progressEvent) => {
-          const percentCompleted = progressEvent.total ? Math.round((progressEvent.loaded * 100) / progressEvent.total) : 15;
-          setUploadProgress(percentCompleted);
-        },
-      });
-
-      if (onUploadComplete) {
-        onUploadComplete(response.data);
-      }
-
-      // Navigate to corrections page to show results
-      navigate('/corrections');
-    } catch (err) {
-      console.error('Upload Error:', err);
-      setErrorMsg(err.response?.data?.error || 'Failed to process resume with AI. Please try again.');
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  return (
-    <div className="w-full max-w-6xl mx-auto space-y-6 animate-in fade-in duration-300">
-      
-      {/* 1. PAGE HEADING */}
-      <div>
-        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-          Upload Candidate Resume
-        </h1>
-        <p className="text-slate-500 text-sm mt-1">
-          Upload a PDF resume for AI parsing, skill gap analysis, and ATS matching.
-        </p>
-      </div>
-
-      {/* 2. MAIN GRID (UPLOAD CARD + GUIDELINES CARD) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        
-        {/* LEFT CONTAINER: UPLOAD BOX */}
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-          
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center gap-2.5">
-            <FileUp className="w-5 h-5 text-slate-400" />
-            <h2 className="text-base font-bold text-slate-900">Resume Upload Zone</h2>
-          </div>
-
-          <div className="p-6">
-            
-            {/* HIDDEN FILE INPUT */}
-            <input
-              type="file"
-              ref={fileInputRef}
-              accept=".pdf,application/pdf"
-              className="hidden"
-              onChange={(e) => handleSelectedFile(e.target.files[0])}
-            />
-
-            {/* DRAG & DROP ZONE */}
-            <div
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-              onClick={() => !file && fileInputRef.current?.click()}
-              className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all ${
-                isDragOver
-                  ? 'border-blue-600 bg-blue-50/40'
-                  : 'border-slate-200 hover:border-blue-500 bg-slate-50/50 hover:bg-slate-50'
-              } ${file ? 'cursor-default' : 'cursor-pointer'}`}
-            >
-              {!file ? (
-                /* DEFAULT EMPTY DROPZONE VIEW */
-                <div className="flex flex-col items-center">
-                  <div className="w-14 h-14 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mb-4 shadow-inner">
-                    <CloudUpload className="w-7 h-7" />
-                  </div>
-                  <h3 className="text-base font-bold text-slate-800 mb-1">Upload Resume Document</h3>
-                  <p className="text-xs text-slate-500 mb-5 max-w-sm">
-                    Drag & drop your PDF resume here, or{' '}
-                    <span className="text-blue-600 font-semibold underline">browse files</span>
-                  </p>
-
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-slate-200 text-slate-600 rounded-full text-[11px] font-medium">
-                      <Info className="w-3.5 h-3.5 text-blue-600" /> Max Size: <strong>5 MB</strong>
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-slate-200 text-slate-600 rounded-full text-[11px] font-medium">
-                      Formats: <strong>PDF</strong>
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                /* FILE SELECTED PREVIEW VIEW */
-                <div className="bg-white border border-slate-200 rounded-xl p-4 text-left shadow-sm">
-                  <div className="flex items-center gap-3">
-                    {previewUrl ? (
-                      <div className="w-11 h-11 rounded-lg overflow-hidden border border-slate-200 flex-shrink-0 bg-slate-100">
-                        <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
-                      </div>
-                    ) : (
-                      <div className="w-11 h-11 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
-                        <FileText className="w-5 h-5" />
-                      </div>
-                    )}
-
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-slate-900 truncate">{file.name}</p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">{formatFileSize(file.size)}</p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleRemoveFile();
-                      }}
-                      disabled={isUploading}
-                      className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  {/* PROGRESS BAR */}
-                  {isUploading && (
-                    <div className="mt-4 space-y-1.5">
-                      <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-blue-600 rounded-full transition-all duration-300"
-                          style={{ width: `${uploadProgress}%` }}
-                        />
-                      </div>
-                      <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
-                        <span>Extracting text & computing ATS score...</span>
-                        <span>{uploadProgress}%</span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* ERROR ALERT BANNER */}
-            {errorMsg && (
-              <div className="mt-4 p-3.5 bg-red-50 border border-red-200/80 rounded-xl flex items-center gap-2.5 text-red-700 text-xs font-semibold">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
-
-            {/* SUBMIT BUTTON */}
-            <button
-              onClick={handleUploadSubmit}
-              disabled={!file || isUploading}
-              className="w-full mt-6 py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md shadow-blue-600/20 disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none transition-all flex items-center justify-center gap-2"
-            >
-              {isUploading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Processing Resume with AI Engine...</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4" />
-                  <span>Process Resume with AI</span>
-                </>
-              )}
-            </button>
-
-          </div>
-
+      const body = new FormData(); body.append('resume', file); body.append('targetJobId', jobId);
+      const { data } = await api.post('/upload', body, { timeout: 25000 });
+      navigate('/corrections', { state: { analysisId: data.data.id } });
+    } catch (e) { setError(e.response?.data?.error || 'Unable to reach the analyzer. Please retry.'); }
+    finally { setBusy(false); }
+  }
+  return <div className="max-w-6xl mx-auto space-y-6">
+    <header><h1 className="text-3xl font-extrabold text-slate-900">Resume analyzer</h1><p className="text-sm text-slate-500 mt-2">Compare a text-based PDF with the skills required for your target role.</p></header>
+    <form onSubmit={submit} className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 shadow-sm space-y-6">
+        <div><label htmlFor="target-job" className="text-sm font-bold text-slate-800 flex items-center gap-2"><Target size={17}/> Target role</label>
+          <select id="target-job" value={jobId} onChange={e=>setJobId(e.target.value)} disabled={busy || loading} className="w-full border border-slate-200 rounded-xl p-3 mt-2 bg-slate-50 text-slate-900">
+            <option value="">{loading ? 'Loading roles…' : 'Choose a role'}</option>
+            {jobs.map(j => <option key={j.job_id} value={j.job_id}>{j.rols} — {j.company_name}{j.is_demo ? ' (practice)' : ''}</option>)}
+          </select>
+          {job && <div className="flex flex-wrap gap-2 mt-3">{(job.required_skills || []).map(s => <span key={s} className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-700">{s}</span>)}</div>}
         </div>
-
-        {/* RIGHT CONTAINER: UPLOAD GUIDELINES */}
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden p-6 space-y-6">
-          
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900 pb-3 border-b border-slate-100">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>Upload Guidelines</span>
+        <div><label className="text-sm font-bold text-slate-800">Resume PDF</label>
+          <input ref={input} type="file" accept=".pdf,application/pdf" className="sr-only" aria-label="Choose PDF resume" disabled={busy} onChange={e=>{selectFile(e.target.files[0]); e.target.value='';}} />
+          <div onDragOver={e=>{e.preventDefault();setDrag(true);}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);selectFile(e.dataTransfer.files[0]);}} className={'mt-2 rounded-2xl border-2 border-dashed p-6 text-center '+(drag?'border-blue-500 bg-blue-50':'border-slate-200 bg-slate-50')}>
+            {file ? <div className="flex items-center text-left gap-3"><FileText className="text-blue-600 shrink-0"/><div className="min-w-0 flex-1"><p className="font-bold truncate">{file.name}</p><p className="text-xs text-slate-500">{(file.size/1024).toFixed(1)} KB</p></div><button type="button" aria-label="Remove file" disabled={busy} onClick={()=>setFile(null)} className="p-2 text-slate-500 hover:text-red-600"><X size={18}/></button></div> :
+              <button type="button" disabled={busy} onClick={()=>input.current.click()} className="flex w-full flex-col items-center gap-2 py-4 text-slate-700"><FileUp className="text-blue-600" size={32}/><strong>Choose or drop your PDF</strong><span className="text-xs text-slate-500">Maximum 5 MB · 15 pages</span></button>}
           </div>
-
-          <ul className="space-y-4 text-xs text-slate-600 leading-relaxed">
-            <li className="flex items-start gap-2.5">
-              <Check className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-              <span>Ensure document text is selectable and clearly formatted for optimal NLP parsing.</span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <Check className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-              <span>Strict file size restriction of <strong>5 MB</strong> maximum.</span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <Check className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-              <span>Supported file formats: PDF.</span>
-            </li>
-          </ul>
-
-          <div className="p-3.5 bg-indigo-50/60 border border-indigo-100 rounded-xl flex items-start gap-2.5 text-xs text-indigo-900">
-            <ShieldCheck className="w-5 h-5 text-indigo-600 flex-shrink-0 mt-0.5" />
-            <p className="leading-snug">
-              Uploaded files are parsed using PyMuPDF and evaluated privately in RAM without unencrypted disk storage.
-            </p>
-          </div>
-
         </div>
-
+        {error && <div role="alert" className="flex gap-2 bg-red-50 p-3 rounded-xl text-red-700 text-sm"><AlertCircle size={18} className="shrink-0"/>{error}</div>}
+        <button disabled={busy || !file || !jobId} className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-bold py-3.5 rounded-xl">{busy ? <><Loader2 className="animate-spin" size={18}/> Reading and analyzing PDF…</> : <>Analyze resume <ArrowRight size={18}/></>}</button>
       </div>
-
-    </div>
-  );
+      <aside className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4"><h2 className="font-bold flex gap-2 items-center"><ShieldCheck className="text-emerald-600" size={20}/> How it works</h2>
+        <ul className="text-sm text-slate-600 space-y-3 list-disc pl-4"><li>Uses the text contained in your PDF; scanned images are not supported.</li><li>Compares skill mentions with the selected role's requirements.</li><li>Saves only matching results and recommendations, not the raw PDF or text.</li><li>Score is an explainable skill-coverage estimate, not a hiring prediction.</li></ul>
+        <button type="button" onClick={()=>navigate('/corrections')} className="text-blue-600 font-semibold text-sm">View analysis history →</button>
+      </aside>
+    </form>
+  </div>;
 }
