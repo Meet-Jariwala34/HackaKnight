@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import api from '../api/axios';
 import {
   FileUp,
   CloudUpload,
@@ -28,13 +28,7 @@ export default function ResumeUpload({ user, onUploadComplete }) {
   const [errorMsg, setErrorMsg] = useState('');
 
   const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB Limit
-  const ALLOWED_TYPES = [
-    'application/pdf',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'image/png',
-    'image/jpeg',
-    'image/webp',
-  ];
+  const ALLOWED_TYPES = ['application/pdf'];
 
   // Validate and assign file
   const handleSelectedFile = (selectedFile) => {
@@ -49,8 +43,8 @@ export default function ResumeUpload({ user, onUploadComplete }) {
     }
 
     // 2. File Format Validation
-    if (!ALLOWED_TYPES.includes(selectedFile.type) && !selectedFile.name.match(/\.(pdf|docx|png|jpg|jpeg|webp)$/i)) {
-      setErrorMsg('Unsupported format. Please upload a PDF, DOCX, PNG, or JPG file.');
+    if (!ALLOWED_TYPES.includes(selectedFile.type) && !selectedFile.name.match(/\.pdf$/i)) {
+      setErrorMsg('Unsupported format. Please upload a PDF.');
       return;
     }
 
@@ -109,15 +103,13 @@ export default function ResumeUpload({ user, onUploadComplete }) {
 
     const formData = new FormData();
     formData.append('resume', file);
-    formData.append('candidateName', user?.name || 'Meet Jariwala');
-    formData.append('candidateEmail', user?.email || 'candidate@example.com');
     formData.append('targetJobId', '1');
 
     try {
-      const response = await axios.post('http://localhost:5000/api/upload', formData, {
+      const response = await api.post('/upload', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
         onUploadProgress: (progressEvent) => {
-          const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+          const percentCompleted = progressEvent.total ? Math.round((progressEvent.loaded * 100) / progressEvent.total) : 15;
           setUploadProgress(percentCompleted);
         },
       });
@@ -145,7 +137,7 @@ export default function ResumeUpload({ user, onUploadComplete }) {
           Upload Candidate Resume
         </h1>
         <p className="text-slate-500 text-sm mt-1">
-          Upload a resume document or image for AI parsing, skill gap analysis, and ATS matching.
+          Upload a PDF resume for AI parsing, skill gap analysis, and ATS matching.
         </p>
       </div>
 
@@ -166,7 +158,7 @@ export default function ResumeUpload({ user, onUploadComplete }) {
             <input
               type="file"
               ref={fileInputRef}
-              accept=".pdf,.docx,.doc,.png,.jpg,.jpeg,.webp"
+              accept=".pdf,application/pdf"
               className="hidden"
               onChange={(e) => handleSelectedFile(e.target.files[0])}
             />
@@ -191,7 +183,7 @@ export default function ResumeUpload({ user, onUploadComplete }) {
                   </div>
                   <h3 className="text-base font-bold text-slate-800 mb-1">Upload Resume Document</h3>
                   <p className="text-xs text-slate-500 mb-5 max-w-sm">
-                    Drag & drop your resume file or image here, or{' '}
+                    Drag & drop your PDF resume here, or{' '}
                     <span className="text-blue-600 font-semibold underline">browse files</span>
                   </p>
 
@@ -200,7 +192,7 @@ export default function ResumeUpload({ user, onUploadComplete }) {
                       <Info className="w-3.5 h-3.5 text-blue-600" /> Max Size: <strong>5 MB</strong>
                     </span>
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-slate-200 text-slate-600 rounded-full text-[11px] font-medium">
-                      Formats: <strong>PDF, DOCX, PNG, JPG</strong>
+                      Formats: <strong>PDF</strong>
                     </span>
                   </div>
                 </div>
@@ -305,7 +297,7 @@ export default function ResumeUpload({ user, onUploadComplete }) {
             </li>
             <li className="flex items-start gap-2.5">
               <Check className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-              <span>Supported file formats: PDF, DOCX, PNG, JPG, and WEBP.</span>
+              <span>Supported file formats: PDF.</span>
             </li>
           </ul>
 

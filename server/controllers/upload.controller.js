@@ -8,7 +8,10 @@ exports.uploadResume = async (req, res) => {
       return res.status(400).json({ error: 'No PDF resume uploaded' });
     }
 
-    const { targetJobId, candidateName, candidateEmail } = req.body;
+    if (req.file.buffer.subarray(0, 5).toString() !== '%PDF-') return res.status(415).json({ error: 'Invalid PDF file.' });
+    const { targetJobId } = req.body;
+    if (targetJobId && !/^[1-9]\d*$/.test(targetJobId)) return res.status(400).json({ error: 'Invalid job ID.' });
+    const { user_name: candidateName, email: candidateEmail } = req.user;
 
     // Prepare multipart form payload for Python AI Microservice
     const formData = new FormData();
@@ -22,7 +25,7 @@ exports.uploadResume = async (req, res) => {
     const aiResponse = await axios.post(
       `${process.env.PYTHON_AI_URL}/extract-resume`,
       formData,
-      { headers: formData.getHeaders() }
+      { headers: formData.getHeaders(), timeout: 30000, maxBodyLength: 6 * 1024 * 1024 }
     );
 
     const { extractedSkills, atsScore, matchedSkills, missingSkills, suggestions } = aiResponse.data;
@@ -36,8 +39,8 @@ exports.uploadResume = async (req, res) => {
       RETURNING id;
     `;
     const candidateResult = await db.query(candidateQuery, [
-      candidateName || 'Candidate',
-      candidateEmail || 'candidate@example.com',
+      candidateName,
+      candidateEmail,
       JSON.stringify(extractedSkills),
     ]);
     const candidateId = candidateResult.rows[0].id;
@@ -69,7 +72,7 @@ exports.uploadResume = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error('Upload handling error:', error.message);
+    console.error('Upload processing failed:', error.code || 'unknown');
     res.status(500).json({ error: 'Failed to process resume upload' });
   }
 };

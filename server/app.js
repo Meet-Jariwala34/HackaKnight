@@ -6,16 +6,25 @@ const authRoutes = require('./routes/auth.routes');
 const jobRoutes = require('./routes/job.routes');
 const uploadRoutes = require('./routes/upload.routes');
 
+const origins = require('./config/origins');
 const app = express();
+app.disable('x-powered-by');
 
 // Middlewares
 app.use(cors({
-  origin: 'http://localhost:5173', // Vite frontend origin
+  origin: origins,
   credentials: true // Crucial for sending/receiving HTTP-Only cookies
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+// Reject cross-origin cookie-auth mutations from untrusted browser origins.
+app.use('/api/auth', (req, res, next) => {
+  if (req.method === 'POST' && req.get('origin') && !origins.includes(req.get('origin'))) {
+    return res.status(403).json({ error: 'Origin not allowed.' });
+  }
+  next();
+});
 
 // Mount Routes
 app.use('/api/auth', authRoutes);
@@ -27,4 +36,9 @@ app.get('/health', (req, res) => {
   res.status(200).json({ status: 'OK', message: 'Backend is running smoothly' });
 });
 
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : err.status === 415 ? 415 : err.name === 'MulterError' || err.status === 400 ? 400 : 500;
+  res.status(status).json({ error: status === 413 ? 'PDF exceeds 5 MB.' : status === 415 ? 'Only PDF files are accepted.' : status === 400 ? 'Invalid request.' : 'Unexpected server error.' });
+});
 module.exports = app;

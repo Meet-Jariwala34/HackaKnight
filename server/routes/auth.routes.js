@@ -1,32 +1,11 @@
-const express = require('express');
-const router = express.Router();
-const authController = require('../controllers/auth.controller');
+const router = require('express').Router();
+const auth = require('../controllers/auth.controller');
+const requireAuth = require('../middleware/requireAuth');
 
-// 1. User Registration Route
-// POST /api/auth/signup
-router.post('/signup', authController.signup);
-
-// 2. User Login Route (Dual Token Generation)
-// POST /api/auth/login
-router.post('/login', authController.login);
-
-// 3. Refresh Token Rotation Route (Exchange refresh token for a new access token)
-// POST /api/auth/refresh
-router.post('/refresh', authController.refreshToken);
-
-// 4. One-Click Demo/Judge Login Route
-// POST /api/auth/demo-login
-router.post('/demo-login', authController.demoLogin);
-
-// 5. Logout Route (Clears HTTP-only Refresh Token cookie)
-// POST /api/auth/logout
-router.post('/logout', (req, res) => {
-  res.clearCookie('refreshToken', {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: false, // set to true in production with HTTPS
-  });
-  return res.status(200).json({ message: 'Logged out successfully.' });
-});
-
+router.post('/signup', auth.signup);
+router.post('/login', auth.login);
+router.post('/refresh', auth.refreshToken);
+router.get('/me', requireAuth, auth.me);
+router.post('/logout', auth.logout);
+router.post('/demo-login', (req,res) => res.status(403).json({ error: 'Shared demo login is disabled. Create an individual account.' }));
 module.exports = router;
