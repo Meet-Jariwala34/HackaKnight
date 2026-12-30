@@ -1,55 +1,19 @@
 import React from 'react';
-import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
-import { useAuth } from './context/AuthContext';
+import {Routes,Route,Navigate,Outlet,Link,useLocation} from 'react-router-dom';
+import {useAuth} from './context/AuthContext';
+import {ThemeProvider} from './context/ThemeContext';
 import ProtectedRoute from './components/ProtectedRoute';
-
-// Layout & Pages
 import Sidebar from './components/Sidebar';
+import {ThemeToggle} from './components/Brand';
+import Landing from './pages/Landing';
 import Auth from './pages/Auth';
 import Dashboard from './pages/Dashboard';
 import ResumeUpload from './pages/ResumeUpload';
 import ResumeCorrections from './pages/ResumeCorrections';
 import OpenJobs from './pages/OpenJobs';
 import MockInterview from './pages/MockInterview';
-
-// Layout Component for Authenticated Pages
-function AppLayout() {
-  const { user, logout } = useAuth();
-
-  return (
-    <div className="flex min-h-screen bg-[#f8fafc]">
-      <Sidebar user={user} onLogout={logout} />
-      <main className="flex-1 flex flex-col min-w-0">
-        <div className="p-8 flex-1 overflow-y-auto">
-          {/* Outlet renders the matched child page */}
-          <Outlet />
-        </div>
-      </main>
-    </div>
-  );
-}
-
-export default function App() {
-  const { isAuthenticated, loading } = useAuth();
-
-  return (
-    <Routes>
-      <Route path="/auth" element={loading ? <div role="status">Checking session…</div> : isAuthenticated ? <Navigate to="/dashboard" replace /> : <Auth />} />
-        <Route
-        element={
-            <ProtectedRoute><AppLayout /></ProtectedRoute>
-        }
-      >
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/upload" element={<ResumeUpload />} />
-        <Route path="/corrections" element={<ResumeCorrections />} />
-        <Route path="/jobs" element={<OpenJobs />} />
-        <Route path="/interview" element={<MockInterview />} />
-      </Route>
-
-      {/* 3. Fallbacks */}
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
-    </Routes>
-  );
-}
+import QuestionBank from './pages/QuestionBank';
+import Account from './pages/Account';
+const names={'/dashboard':'Overview','/upload':'Resume analyzer','/corrections':'Resume insights','/jobs':'Practice roles','/questions':'Question bank','/interview':'Mock interview','/account':'My account'};
+function Layout(){const {user,logout}=useAuth();const location=useLocation();return <div className="hk-shell"><Sidebar onLogout={logout}/><div style={{minWidth:0}}><header className="hk-top"><span className="hk-muted">{names[location.pathname]||'Workspace'}</span><div className="hk-row"><ThemeToggle/><Link to="/account" className="hk-secondary" aria-label="My account"><span className="hk-logo" style={{width:32,height:32,borderRadius:8}}>{user?.name?.slice(0,1).toUpperCase()||'U'}</span><span className="hidden sm:inline">{user?.name||'Account'}</span></Link></div></header><main className="hk-content hk-enter" key={location.pathname}><Outlet/></main></div></div>;}
+export default function App(){const {isAuthenticated,loading}=useAuth();return <ThemeProvider><Routes><Route path="/" element={<Landing/>}/><Route path="/auth" element={loading?<div role="status" className="hk-content">Checking session…</div>:isAuthenticated?<Navigate to="/dashboard" replace/>:<Auth/>}/><Route element={<ProtectedRoute><Layout/></ProtectedRoute>}><Route path="/dashboard" element={<Dashboard/>}/><Route path="/upload" element={<ResumeUpload/>}/><Route path="/corrections" element={<ResumeCorrections/>}/><Route path="/jobs" element={<OpenJobs/>}/><Route path="/questions" element={<QuestionBank/>}/><Route path="/interview" element={<MockInterview/>}/><Route path="/account" element={<Account/>}/></Route><Route path="*" element={<Navigate to="/" replace/>}/></Routes></ThemeProvider>;}

@@ -30,6 +30,7 @@ app.use('/api/auth', (req, res, next) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/jobs', jobRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/interviews', require('./routes/interview.routes'));
 
 // Health Check
 app.get('/health', (req, res) => {
