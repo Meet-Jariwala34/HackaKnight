@@ -21,6 +21,17 @@ export function refreshSession() {
   }
   return refreshPromise;
 }
+// Only used to avoid presenting expired tokens to the socket; server verifies all tokens.
+export async function getSocketAccessToken() {
+  if (accessToken) {
+    try {
+      const raw=accessToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+      const payload=JSON.parse(atob(raw));
+      if (payload.exp*1000 > Date.now()+30000) return accessToken;
+    } catch { /* refresh below */ }
+  }
+  return (await refreshSession()).accessToken;
+}
 export async function endSession() {
   setAccessToken(null);
   // Wait for an already-started rotation before revoking its resulting cookie.

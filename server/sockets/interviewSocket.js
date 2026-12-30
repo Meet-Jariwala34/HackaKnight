@@ -1,98 +1,40 @@
-const axios = require('axios');
-const db = require('../config/db');
-
-module.exports = (io) => {
-  io.on('connection', (socket) => {
-    console.log(`⚡ Candidate connected to interview room: ${socket.id}`);
-
-    // Event 1: Start/Join an Interview Session
-    socket.on('join_interview', async (data) => {
-      const { candidateId, jobId } = data;
-      console.log(`Candidate ${candidateId} started interview for Job ${jobId}`);
-
-      try {
-        // Create an active session in Postgres
-        const result = await db.query(
-          `INSERT INTO interview_sessions (candidate_id, job_id, status, chat_transcript)
-           VALUES ($1, $2, 'IN_PROGRESS', $3)
-           RETURNING id;`,
-          [candidateId || 1, jobId || 1, JSON.stringify([])]
-        );
-
-        const sessionId = result.rows[0].id;
-        socket.emit('session_created', { sessionId });
-      } catch (err) {
-        console.error('Error starting interview session:', err.message);
-        socket.emit('session_error', { message: 'Could not create interview session.' });
-      }
-    });
-
-    // Event 2: Candidate Submits Answer (Text or Audio Transcript)
-    socket.on('submit_answer', async (data) => {
-      try {
-        const { sessionId, userAnswer, currentQuestionId, questionText } = data;
-        console.log(`📩 Received Answer for Q${currentQuestionId}: "${userAnswer}"`);
-
-        // Forward answer payload to Harsh & Nitya's Python AI microservice
-        let aiEvaluation;
-        try {
-          const aiResponse = await axios.post(`${process.env.PYTHON_AI_URL}/process-answer`, {
-            sessionId,
-            userAnswer,
-            currentQuestionId,
-            questionText
-          });
-          aiEvaluation = aiResponse.data;
-        } catch (apiError) {
-          console.warn('⚠️ Python AI service unreachable, using mock fallback response.');
-          // Fallback response in case Python service is not running yet during testing
-          aiEvaluation = {
-            score: 8,
-            feedback: 'Good overview of the topic! Consider mentioning lifecycle management.',
-            modelAnswer: 'A complete answer would include React hooks and Context API for global state.',
-            nextQuestion: 'Can you explain how middleware works in Express.js?',
-            audioUrl: null
-          };
-        }
-
-        // Update Chat Transcript in Postgres
-        const transcriptUpdate = {
-          questionId: currentQuestionId,
-          question: questionText,
-          candidateAnswer: userAnswer,
-          aiFeedback: aiEvaluation.feedback,
-          modelAnswer: aiEvaluation.modelAnswer,
-          score: aiEvaluation.score
-        };
-
-        await db.query(
-          `UPDATE interview_sessions 
-           SET chat_transcript = jsonb_insert(
-             COALESCE(chat_transcript, '[]'::jsonb),
-             '{0}',
-             $1::jsonb
-           )
-           WHERE id = $2;`,
-          [JSON.stringify(transcriptUpdate), sessionId]
-        );
-
-        // Emit instant reply back to the React UI
-        socket.emit('ai_reply', {
-          feedback: aiEvaluation.feedback,
-          modelAnswer: aiEvaluation.modelAnswer,
-          nextQuestion: aiEvaluation.nextQuestion,
-          audioUrl: aiEvaluation.audioUrl,
-          score: aiEvaluation.score
-        });
-
-      } catch (error) {
-        console.error('Socket processing error:', error.message);
-        socket.emit('ai_error', { message: 'Error evaluating candidate answer.' });
-      }
-    });
-
-    socket.on('disconnect', () => {
-      console.log(`❌ Candidate disconnected: ${socket.id}`);
-    });
-  });
+const { verifyToken }=require('../config/auth');
+const db=require('../config/db');
+const sessions=require('../services/interviewSessions');
+async function authenticate(token) {
+ if(typeof token!=='string'||token.length>4096)throw new Error('AUTH_REQUIRED');
+ let claim;
+ try{claim=verifyToken(token,'access');}catch{throw new Error('AUTH_REQUIRED');}
+ const {rows:[user]}=await db.query('SELECT user_id,user_name,email,refresh_token FROM user_table WHERE user_id=$1',[claim.id]);
+ if(!user?.refresh_token)throw new Error('AUTH_REQUIRED');
+ return user;
+}
+module.exports=io=>{
+ io.use(async(socket,next)=>{
+   try{const user=await authenticate(socket.handshake.auth?.token);socket.data.userId=user.user_id;next();}
+   catch{next(new Error('AUTH_REQUIRED'));}
+ });
+ io.on('connection',socket=>{
+   const handlers={'interview:list':sessions.list,'interview:start':sessions.start,'interview:get':sessions.get,'interview:answer':sessions.answer,'interview:end':sessions.end};
+   let requests=[],busy=false;
+   for(const [event,handler] of Object.entries(handlers))socket.on(event,async(payload,ack)=>{
+     if(typeof ack!=='function')return;
+     if(!payload||typeof payload!=='object'||Array.isArray(payload))return ack({ok:false,code:'INVALID',error:'Invalid request.'});
+     const now=Date.now();requests=requests.filter(t=>now-t<10000);
+     if(requests.length>=12)return ack({ok:false,code:'RATE_LIMIT',error:'Too many requests. Wait a moment.'});
+     requests.push(now);
+     if(busy)return ack({ok:false,code:'BUSY',error:'A request is already being processed.'});
+     busy=true;
+     try {
+       const user=await authenticate(payload.token);
+       if(user.user_id!==socket.data.userId)throw new Error('AUTH_REQUIRED');
+       const result=await handler(user,payload);
+       ack({ok:true,data:result});
+     } catch(error) {
+       if(error.message==='AUTH_REQUIRED')ack({ok:false,code:'AUTH_REQUIRED',error:'Session expired. Reconnect or sign in.'});
+       else if(error.public)ack({ok:false,code:error.code,error:error.message});
+       else {console.error('Interview request failed:',error.code||'unknown');ack({ok:false,code:'UNAVAILABLE',error:'Interview service unavailable. Retry safely.'});}
+     } finally {busy=false;}
+   });
+ });
 };
