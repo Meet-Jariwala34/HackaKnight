@@ -36,6 +36,13 @@ app.get('/health', (req, res) => {
   res.status(200).json({ status: 'OK', message: 'Backend is running smoothly' });
 });
 
+// Separate database readiness from basic HTTP liveness.
+app.get('/health/ready', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try { await require('./config/db').query('SELECT 1'); return res.json({ status: 'ready' }); }
+  catch { return res.status(503).json({ status: 'not_ready', database: 'unavailable' }); }
+});
+
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : err.status === 415 ? 415 : err.name === 'MulterError' || err.status === 400 ? 400 : 500;

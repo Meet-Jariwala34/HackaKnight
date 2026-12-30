@@ -72,7 +72,12 @@ export default function MockInterview({ user }) {
       alert('Error evaluating answer. Please try again.');
     });
 
+    const onConnectionError = () => { setIsEvaluating(false); setSpeechError('Interview service unavailable. Please try again later.'); };
+    socket.on('connect_error', onConnectionError);
+    socket.connect();
     return () => {
+      socket.off('connect_error', onConnectionError);
+      socket.disconnect();
       socket.off('ai_reply');
       socket.off('ai_error');
     };

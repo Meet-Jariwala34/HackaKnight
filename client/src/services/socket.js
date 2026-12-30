@@ -1,13 +1,15 @@
 import { io } from "socket.io-client";
 
 // Backend Express Server WebSocket URL
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:5000";
+const SOCKET_URL = import.meta.env.DEV
+  ? (import.meta.env.VITE_SOCKET_URL || "http://localhost:5000")
+  : "https://hackaknight.onrender.com";
 
 // Initialize Socket.io client instance
 const socket = io(SOCKET_URL, {
-  autoConnect: true,
+  autoConnect: false,
   reconnection: true,
-  reconnectionAttempts: 10,
+  reconnectionAttempts: 3,
   reconnectionDelay: 1000,
   reconnectionDelayMax: 5000,
   transports: ["websocket", "polling"], // Try WebSocket first, fallback to polling

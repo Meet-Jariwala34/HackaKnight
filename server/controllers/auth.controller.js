@@ -43,9 +43,9 @@ exports.signup = async (req, res) => {
     await client.query('UPDATE User_table SET refresh_token = $1 WHERE user_id = $2', [tokens.refreshToken, user.user_id]);
     await client.query('COMMIT');
     return sendSession(res, user, tokens, 201);
-  } catch {
+  } catch (error) {
     if (client) await client.query('ROLLBACK').catch(() => {});
-    return res.status(500).json({ error: 'Could not create account.' });
+    return res.status(503).json({ error: 'Registration service temporarily unavailable.' });
   } finally { client?.release(); }
 };
 exports.login = async (req, res) => {
@@ -60,7 +60,7 @@ exports.login = async (req, res) => {
     const tokens = generateTokens(user);
     await db.query('UPDATE User_table SET refresh_token = $1 WHERE user_id = $2', [tokens.refreshToken, user.user_id]);
     return sendSession(res, user, tokens, 200);
-  } catch { return res.status(500).json({ error: 'Could not sign in.' }); }
+  } catch { return res.status(503).json({ error: 'Authentication service temporarily unavailable.' }); }
 };
 exports.refreshToken = async (req, res) => {
   const token = req.cookies.refreshToken;

@@ -34,7 +34,7 @@ export default function Auth({ onLoginSuccess }) {
 
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      setErrorMsg(err.response?.data?.error || 'Authentication failed. Please check your credentials.');
+      setErrorMsg(err.response?.status === 503 ? 'The database is temporarily unavailable. Please try again later.' : !err.response ? 'Cannot reach the authentication server. Please try again in a moment.' : typeof err.response.data?.error === 'string' ? err.response.data.error : 'Authentication service is unavailable. Please try again later.');
     } finally {
       setIsLoading(false);
     }
