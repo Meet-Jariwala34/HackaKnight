@@ -1,5 +1,6 @@
 import axios from 'axios';
-const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+// Production HTTP requests use the same-origin Vercel proxy (including refresh cookies).
+const baseURL = import.meta.env.DEV ? (import.meta.env.VITE_API_URL || 'http://localhost:5000/api') : '/api';
 const api = axios.create({ baseURL, withCredentials: true, timeout: 30000 });
 const sessionApi = axios.create({ baseURL, withCredentials: true, timeout: 30000 });
 let accessToken = null;

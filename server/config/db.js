@@ -8,12 +8,16 @@ const pool = new Pool({
   },
   max: 10,
   idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 5000,
+  query_timeout: 12000,
 });
+
+pool.on("error", err => console.error("PostgreSQL idle client error:", err.code || "UNKNOWN"));
 
 // Test connection on boot
 pool.query('SELECT NOW(), current_database();', (err, res) => {
   if (err) {
-    console.error('❌ PostgreSQL Connection Test Failed:', err);
+    console.error('PostgreSQL connection test failed:', err.code || 'UNKNOWN');
   } else {
     console.log(`✅ PostgreSQL Connected to DB "${res.rows[0].current_database}" at ${res.rows[0].now}`);
   }

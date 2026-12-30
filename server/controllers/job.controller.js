@@ -14,7 +14,8 @@ exports.getAllJobs = async (req, res) => {
 exports.getJobById = async (req, res) => {
   try {
     const { id } = req.params;
-    const result = await db.query('SELECT * FROM job_roles WHERE id = $1', [id]);
+    if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) return res.status(400).json({ error: 'Invalid job ID' });
+    const result = await db.query('SELECT * FROM job_table WHERE job_id = $1', [id]);
     
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Job role not found' });

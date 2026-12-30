@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import api from '../api/axios';
 import {
   Briefcase,
   Search,
@@ -30,7 +30,7 @@ export default function OpenJobs({ user }) {
   useEffect(() => {
     const fetchJobs = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/jobs');
+        const response = await api.get('/jobs');
         if (response.data && response.data.length > 0) {
           // Normalize schema format from DB
           const mappedJobs = response.data.map((j) => ({
