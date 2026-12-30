@@ -12,6 +12,8 @@ const server = http.createServer(app);
 
 // 2. Initialize Socket.io with CORS settings
 const io = new Server(server, {
+  maxHttpBufferSize: 32 * 1024,
+  allowRequest: (req, cb) => cb(null, !req.headers.origin || origins.includes(req.headers.origin)),
   cors: {
     origin: origins,
     methods: ['GET', 'POST'],
