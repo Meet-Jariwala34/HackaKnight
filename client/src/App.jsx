@@ -30,14 +30,14 @@ function AppLayout() {
 }
 
 export default function App() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
 
   return (
     <Routes>
-      
+      <Route path="/auth" element={loading ? <div role="status">Checking session…</div> : isAuthenticated ? <Navigate to="/dashboard" replace /> : <Auth />} />
         <Route
         element={
-            <AppLayout />
+            <ProtectedRoute><AppLayout /></ProtectedRoute>
         }
       >
         <Route path="/dashboard" element={<Dashboard />} />

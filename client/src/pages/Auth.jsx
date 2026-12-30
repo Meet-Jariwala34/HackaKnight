@@ -11,7 +11,7 @@ export default function Auth({ onLoginSuccess }) {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const { login, signup, demoLogin } = useAuth();
+  const { login, signup } = useAuth();
   const navigate = useNavigate();
 
   // Handle Form Submission (Sign In or Sign Up)
@@ -35,26 +35,6 @@ export default function Auth({ onLoginSuccess }) {
       navigate('/dashboard', { replace: true });
     } catch (err) {
       setErrorMsg(err.response?.data?.error || 'Authentication failed. Please check your credentials.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Handle Hackathon Judges One-Click Demo Login
-  const handleDemoLogin = async () => {
-    setErrorMsg('');
-    setIsLoading(true);
-
-    try {
-      const demoUser = await demoLogin();
-
-      if (onLoginSuccess) {
-        onLoginSuccess(demoUser);
-      }
-
-      navigate('/dashboard', { replace: true });
-    } catch (err) {
-      setErrorMsg('Demo login failed. Ensure the server is running.');
     } finally {
       setIsLoading(false);
     }
@@ -237,22 +217,6 @@ export default function Auth({ onLoginSuccess }) {
             </div>
           </div>
 
-          {/* Judges / Demo Card */}
-          <div className="mt-8 bg-slate-100 border border-slate-200 rounded-2xl p-6 flex items-center justify-between">
-            <div>
-              <h4 className="font-bold text-slate-900 text-base">Hackathon Judges</h4>
-              <p className="text-xs text-slate-500 mt-0.5">Access the pre-populated demo environment.</p>
-            </div>
-            <button
-              onClick={handleDemoLogin}
-              disabled={isLoading}
-              type="button"
-              className="bg-white border border-slate-300 hover:bg-slate-50 px-5 py-2.5 rounded-xl font-bold text-sm text-slate-900 shadow-sm flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
-            >
-              <Rocket className="w-4 h-4 text-blue-600" />
-              Demo login
-            </button>
-          </div>
 
         </div>
       </section>
