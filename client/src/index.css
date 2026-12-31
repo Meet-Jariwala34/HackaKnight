@@ -10,3 +10,19 @@
 @media(max-width:900px){.hk-shell{display:block}.hk-side{height:auto;position:static;border:0;border-bottom:1px solid var(--border);padding:8px 16px;gap:8px}.hk-side .hk-nav,.hk-side .hk-side-bottom{display:none}.hk-side[data-open=true] .hk-nav,.hk-side[data-open=true] .hk-side-bottom{display:grid}.hk-side .hk-brand{flex:1}.hk-mobile{display:inline-flex}.hk-top{position:static;padding:16px}.hk-content{padding:24px 16px}.hk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hk-public-body{margin:32px auto;grid-template-columns:1fr;gap:32px}.hk-landing-preview{transform:none}.hk-auth,.hk-landing{padding:16px}}
 @media(max-width:560px){.hk-grid,.hk-grid-2{grid-template-columns:1fr;gap:16px}.hk-panel,.hk-hero{padding:16px}.hk-stack{gap:16px}.hk-top{gap:8px}.hk-content{padding:16px}.hk-public-body{gap:24px}.hk-landing-preview{padding:16px}h1,.hk-display{font-size:1.5rem;letter-spacing:-.02em}.hk-public-nav .hk-button,.hk-public-nav .hk-secondary{min-height:48px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.hk-landing-preview{transform:none}}
+
+/* Phase 5: an accessible live transcript and real interview progress. */
+.hk-voice{display:grid;gap:16px;padding:16px;border-radius:16px;border:1px solid var(--border);background:var(--glass);min-width:0}
+.hk-voice-caption{display:grid;gap:8px;background:var(--surface);border-radius:12px;border:1px solid var(--border);padding:16px;min-width:0}
+.hk-voice-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:200px;overflow:auto}
+.hk-voice-draft{color:var(--accent);text-decoration:underline dotted;text-underline-offset:4px}
+.hk-voice-status{display:inline-flex;gap:8px;align-items:center;color:var(--accent);font-weight:650}
+.hk-voice-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.hk-voice-dot[data-active=true]{background:#22c55e;box-shadow:0 0 0 4px #22c55e25}
+.hk-metric{display:grid;gap:8px}
+.hk-progress-track{height:8px;background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.hk-progress-fill{height:100%;background:var(--accent);border-radius:8px}
+.hk-analytics-item{display:grid;gap:8px;min-width:0;padding:16px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.hk-analytics-item:last-child{border-bottom:0;padding-bottom:0}
+.hk-analytics-score{font-weight:750;font-variant-numeric:tabular-nums;color:var(--accent);white-space:nowrap}
+.hk-analytics-gap{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}

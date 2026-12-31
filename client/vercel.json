@@ -36,6 +36,10 @@
     {
       "source": "/account",
       "destination": "/index.html"
+    },
+    {
+      "source": "/analytics",
+      "destination": "/index.html"
     }
   ],
   "headers": [
