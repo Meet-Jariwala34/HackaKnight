@@ -3,10 +3,9 @@ const db = require('../config/db');
 exports.getAllJobs = async (req, res) => {
   try {
     const result = await db.query('SELECT * FROM job_table ORDER BY job_id DESC');
-    console.log("The Job roles are sended !1")
     res.status(200).json(result.rows);
   } catch (error) {
-    console.error('Error fetching jobs:', error.message);
+    console.error('Error fetching jobs:', error.code||'unknown');
     res.status(500).json({ error: 'Failed to fetch job roles' });
   }
 };
@@ -23,7 +22,7 @@ exports.getJobById = async (req, res) => {
     
     res.status(200).json(result.rows[0]);
   } catch (error) {
-    console.error('Error fetching job by ID:', error.message);
+    console.error('Error fetching job by ID:', error.code||'unknown');
     res.status(500).json({ error: 'Failed to fetch job details' });
   }
 };

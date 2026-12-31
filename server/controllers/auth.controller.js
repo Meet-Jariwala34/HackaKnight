@@ -50,7 +50,7 @@ exports.signup = async (req, res) => {
 };
 exports.login = async (req, res) => {
   const { email, password } = req.body || {};
-  if (typeof email !== 'string' || typeof password !== 'string' || Buffer.byteLength(password) > 72)
+  if (typeof email !== 'string' || email.length > 254 || !email.trim() || typeof password !== 'string' || Buffer.byteLength(password) > 72)
     return res.status(400).json({ error: 'Email and password required.' });
   try {
     const { rows } = await db.query('SELECT * FROM User_table WHERE LOWER(email) = $1', [email.trim().toLowerCase()]);

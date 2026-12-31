@@ -1,11 +1,9 @@
 const { Pool } = require('pg');
+const {databaseConnection}=require('./databaseTls');
 require('dotenv').config();
 
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: {
-    rejectUnauthorized: false // Required for Supabase external connections
-  },
+  ...databaseConnection(process.env),
   max: 10,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000,
@@ -14,12 +12,14 @@ const pool = new Pool({
 
 pool.on("error", err => console.error("PostgreSQL idle client error:", err.code || "UNKNOWN"));
 
+if(process.env.DATABASE_SSL_VERIFY!=='true')console.warn('Database TLS certificate verification is not enabled. See Phase 6 deployment notes.');
+
 // Test connection on boot
-pool.query('SELECT NOW(), current_database();', (err, res) => {
+pool.query('SELECT 1;', (err, res) => {
   if (err) {
     console.error('PostgreSQL connection test failed:', err.code || 'UNKNOWN');
   } else {
-    console.log(`✅ PostgreSQL Connected to DB "${res.rows[0].current_database}" at ${res.rows[0].now}`);
+    console.log('PostgreSQL connection ready.');
   }
 });
 

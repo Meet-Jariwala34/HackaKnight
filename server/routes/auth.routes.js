@@ -2,8 +2,12 @@ const router = require('express').Router();
 const auth = require('../controllers/auth.controller');
 const requireAuth = require('../middleware/requireAuth');
 
-router.post('/signup', auth.signup);
-router.post('/login', auth.login);
+const {rateLimit,concurrencyGate,emailKey}=require('../middleware/limits');
+const bcryptGate=concurrencyGate(6);
+const loginLimit=rateLimit({limit:10,windowMs:5*60*1000},emailKey);
+const signupLimit=rateLimit({limit:5,windowMs:5*60*1000},emailKey);
+router.post('/signup',signupLimit,bcryptGate,auth.signup);
+router.post('/login',loginLimit,bcryptGate,auth.login);
 router.post('/refresh', auth.refreshToken);
 router.get('/me', requireAuth, auth.me);
 router.post('/logout', auth.logout);
