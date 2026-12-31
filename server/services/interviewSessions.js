@@ -1,6 +1,7 @@
 const db = require('../config/db');
 const { selectQuestions } = require('./interviewQuestions');
 const { evaluate, providerAvailable } = require('./interviewEvaluation');
+const { WINDOW, buildAnalytics } = require('./interviewAnalytics');
 const fail=(code,message)=>Object.assign(new Error(message),{code,public:true});
 const idOk=id=>typeof id==='string' && /^[1-9]\d{0,18}$/.test(id) && BigInt(id)<=9223372036854775807n;
 const fields='s.id,s.job_id,s.status,s.chat_transcript,s.created_at,j.rols,j.company_name';
@@ -23,6 +24,10 @@ async function owned(user,id,query=db.query) {
 async function list(user) {
  const {rows}=await db.query('SELECT '+fields+joins+"WHERE c.email=$1 AND s.chat_transcript->0->>'type'='session_v1' ORDER BY s.created_at DESC,s.id DESC LIMIT 20",[user.email]);
  return {sessions:rows.map(row=>{const v=view(row);return {id:v.id,role:v.role,status:v.status,mode:v.mode,answered:v.answered,total:v.total,averageScore:v.averageScore,createdAt:v.createdAt};}),aiAvailable:providerAvailable()};
+}
+async function analytics(user) {
+ const {rows}=await db.query('SELECT s.id, s.status, s.created_at, j.rols, s.chat_transcript'+joins+"WHERE c.email=$1 AND s.chat_transcript->0->>'type'='session_v1' ORDER BY s.created_at DESC,s.id DESC LIMIT $2",[user.email,WINDOW]);
+ return buildAnalytics(rows);
 }
 async function start(user,{jobId,mode='rubric'}) {
  if(!Number.isSafeInteger(Number(jobId))||Number(jobId)<1||Number(jobId)>2147483647)throw fail('INVALID','Choose a role.');
@@ -61,4 +66,4 @@ async function end(user,{id}) {
  const {rows:[updated]}=await db.query("UPDATE interview_sessions SET status='ENDED' WHERE id=$1 AND candidate_id=$2 AND status='IN_PROGRESS' RETURNING id,job_id,status,chat_transcript,created_at",[row.id,row.candidate_id]);
  return updated ? view({...row,...updated}) : get(user,{id});
 }
-module.exports={list,start,get,answer,end,view};
+module.exports={list,start,get,answer,end,view,analytics};
