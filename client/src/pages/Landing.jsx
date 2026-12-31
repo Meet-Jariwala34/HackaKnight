@@ -1,6 +1,26 @@
-import React from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowRight,FileCheck,Mic,BookOpen,Target,CheckCircle2} from 'lucide-react';
+import {ArrowRight,FileText,BookOpen,Mic} from 'lucide-react';
 import {Brand,ThemeToggle} from '../components/Brand';
 import {useAuth} from '../context/AuthContext';
-export default function Landing(){const {isAuthenticated}=useAuth();const link=isAuthenticated?'/dashboard':'/auth';return <main className="hk-landing"><header className="hk-public-nav"><Brand/><div className="hk-row"><ThemeToggle/><Link to={link} className="hk-secondary">{isAuthenticated?'Workspace':'Sign in'}</Link></div></header><div className="hk-public-body"><section className="hk-stack hk-enter"><div className="hk-label">Career practice workspace</div><h1 className="hk-display">Prepare with purpose.<br/><span style={{color:'var(--accent)'}}>Interview with confidence.</span></h1><p className="hk-muted">Analyze your resume against a target role, practice technical questions, and improve your answers one session at a time.</p><div className="hk-row"><Link to={link} className="hk-button">Start practicing <ArrowRight size={20}/></Link></div></section><section className="hk-glass hk-landing-preview" aria-label="Practice workflow preview"><div className="hk-row"><span className="hk-icon"><Target size={24}/></span><div><h2>Find your next step</h2><p className="hk-caption hk-muted">Your practice workflow</p></div></div>{[[FileCheck,'Resume analysis','Compare your PDF with required skills.'],[BookOpen,'Targeted questions','Study role-specific reference answers.'],[Mic,'Mock interview','Practice by typing or speaking.']].map(([Icon,title,desc])=><div className="hk-panel hk-row" key={title}><span className="hk-icon"><Icon size={24}/></span><div style={{flex:1}}><strong>{title}</strong><p className="hk-caption hk-muted">{desc}</p></div><CheckCircle2 size={20} style={{color:'var(--accent)'}}/></div>)}</section></div></main>;}
+export default function Landing(){
+ const {isAuthenticated}=useAuth();const link=isAuthenticated?'/dashboard':'/auth';
+ return <main className="hk-landing">
+  <header className="hk-public-nav"><Brand/><div className="hk-row"><ThemeToggle/><Link to={link} className="hk-secondary">{isAuthenticated?'Open workspace':'Sign in'}</Link></div></header>
+  <div className="hk-public-body">
+   <section className="hk-stack">
+    <h1 className="hk-public-title">Practice for technical interviews with clarity.</h1>
+    <p className="hk-public-copy">Analyze your resume against a target role, prepare with focused questions and review your interview performance in one workspace.</p>
+    <div className="hk-row"><Link to={link} className="hk-button">{isAuthenticated?'Open workspace':'Start practicing'} <ArrowRight size={18}/></Link></div>
+   </section>
+   <section className="hk-panel hk-landing-preview" aria-label="Example interview workflow">
+    <div className="hk-example-header"><strong>Technical interview</strong><span className="hk-caption hk-muted">Example question</span></div>
+    <div className="hk-stack" style={{gap:8}}><p className="hk-caption hk-muted">Frontend development · React</p><p className="hk-example-question">How do you manage asynchronous data and state in a React application?</p></div>
+    <div className="hk-example-answer"><span className="hk-caption hk-muted">Example answer</span><p>Use state to represent loading, errors and the resolved data. Clean up asynchronous effects to prevent stale updates.</p></div>
+    <div className="hk-row hk-between"><span className="hk-muted">Practice by voice or typing.</span><span className="hk-chip">Concept-based feedback</span></div>
+   </section>
+  </div>
+  <section className="hk-landing-features" aria-label="Practice tools">
+   {[[FileText,'Resume analysis','Compare skills in a PDF with the requirements of a practice role.'],[BookOpen,'Role-specific questions','Review concepts and reference answers before a session.'],[Mic,'Interview practice','Respond by voice or typing and review saved feedback.']].map(([Icon,title,desc])=><article className="hk-feature" key={title}><Icon size={22} style={{color:'var(--accent)'}} aria-hidden="true"/><h2>{title}</h2><p className="hk-muted">{desc}</p></article>)}
+  </section>
+ </main>;
+}

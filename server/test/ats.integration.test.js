@@ -38,7 +38,11 @@ test('authenticated upload persists a real score, history is isolated, invalid r
   }
   const headers=i=>({Authorization:'Bearer '+tokens[i].accessToken});
   try {
-    assert.equal((await fetch(base+'/api/upload',{method:'POST',body:payload()})).status,401);
+    const unauthenticated=await fetch(base+'/api/upload',{method:'POST',body:payload()});
+    assert.equal(unauthenticated.status,401);
+    assert.equal(unauthenticated.headers.get('cache-control'),'no-store');
+    assert.equal(unauthenticated.headers.get('x-content-type-options'),'nosniff');
+    assert.equal((await fetch(base+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'x'.repeat(40000)})})).status,413);
     assert.equal((await fetch(base+'/api/upload',{method:'POST',headers:headers(0),body:payload('999999')})).status,404);
     assert.equal((await fetch(base+'/api/upload',{method:'POST',headers:headers(0),body:payload('1',Buffer.from('bad'))})).status,415);
     const response=await fetch(base+'/api/upload',{method:'POST',headers:headers(0),body:payload()});

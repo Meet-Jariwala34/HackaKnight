@@ -1,5 +1,5 @@
 import React from 'react';
-import {Mic,MicOff,Languages,AudioLines} from 'lucide-react';
+import {Mic,MicOff,Languages} from 'lucide-react';
 import {spokenLanguages} from '../hooks/useVoiceInput';
 
 const statuses={checking:'Checking microphone…',starting:'Waiting for microphone…',listening:'Listening — speak now',recording:'Recording',stopping:'Finishing…',transcribing:'Processing audio…'};
@@ -10,13 +10,13 @@ export default function InterviewVoice({voice,busy,onStart}){
  const begin=fn=>()=>{onStart();fn();};
  return <section aria-label="Voice answer tools" className="hk-voice">
   <div className="hk-row hk-between">
-   <div className="hk-row" style={{gap:8}}><AudioLines size={20} aria-hidden="true"/><strong>Voice input</strong><span className="hk-chip">{capabilities.native?'Live dictation available':cloud?'Cloud recording available':'Typing available'}</span></div>
+   <div><strong>Voice input</strong><p className="hk-caption hk-muted">{capabilities.native?'Live dictation available':cloud?'Cloud recording available':'Typing available'}</p></div>
    {capabilities.microphone&&!active&&<button type="button" disabled={busy} className="hk-secondary" onClick={begin(voice.checkMic)}>Check mic</button>}
   </div>
   {(capabilities.native||cloud)&&<label className="hk-field">Spoken language<select className="hk-input" disabled={active||busy} value={voice.language} onChange={e=>voice.setLanguage(e.target.value)}>{spokenLanguages.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
   {active?<div className="hk-row hk-between"><span role="status" className="hk-voice-status"><span className="hk-voice-dot" data-active={status==='listening'||status==='recording'}/>{status==='recording'?('Recording · '+voice.seconds+' / 60 seconds'):status==='transcribing'&&voice.cloudMode==='translate'?'Translating into English…':statuses[status]}</span><button type="button" disabled={status==='stopping'} className="hk-secondary" onClick={voice.stop}><MicOff size={18}/>{status==='transcribing'?'Cancel processing':status==='checking'||status==='starting'?'Cancel':status==='stopping'?'Finishing…':'Stop recording'}</button></div>:
   <div className="hk-row">
-   {capabilities.native&&<button type="button" disabled={!canStart} className="hk-button" onClick={begin(voice.startBrowser)}><Mic size={18}/> Live dictation</button>}
+   {capabilities.native&&<button type="button" disabled={!canStart} className="hk-secondary" onClick={begin(voice.startBrowser)}><Mic size={18}/> Live dictation</button>}
    {cloud&&<><button type="button" disabled={!canStart} className="hk-secondary" onClick={begin(()=>voice.startCloud('transcribe'))}><Mic size={18}/> Record &amp; transcribe</button><button type="button" disabled={!canStart} className="hk-secondary" onClick={begin(()=>voice.startCloud('translate'))}><Languages size={18}/> Record &amp; translate to English</button></>}
   </div>}
   {voice.notice&&<p role="status" className="hk-alert">{voice.notice}</p>}
